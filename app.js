@@ -93,6 +93,9 @@ const faces = ['idle', 'blink', 'expect', 'chew', 'puff', 'belly', 'pet', 'tiltL
 const hands = ['openHand', 'petHand', 'pinchHand'];
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const required = ['background', 'idle', 'food'];
+const githubPages = location.hostname.endsWith('.github.io');
+// 左右偏头图齐全时，旧版单张被摸表情仅作为本地预览回退。
+const requiredOnPages = Object.keys(config.assets).filter(key => key !== 'pet');
 let images, drag, lastHeadX, headTravel = 0, petTimer, feeding = false, blinkTimer, pointer;
 let petLoop, petPulse, petSide = 0, roseLoop, roseAttachment;
 const returnMotions = new WeakMap();
@@ -115,7 +118,7 @@ async function loadImage(url) {
 async function show(files) {
   const entries = await Promise.all(Object.entries(config.assets).map(async ([key, path]) => {
     const file = files?.get(key);
-    const url = file?.size ? URL.createObjectURL(file) : path;
+    const url = file?.size ? URL.createObjectURL(file) : new URL(path, document.baseURI).href;
     try { return [key, await loadImage(url)]; }
     catch {
       if (file?.size) URL.revokeObjectURL(url);
@@ -123,7 +126,7 @@ async function show(files) {
     }
   }));
   const loaded = Object.fromEntries(entries);
-  if (required.some(key => !loaded[key])) {
+  if ((githubPages ? requiredOnPages : required).some(key => !loaded[key])) {
     for (const img of Object.values(loaded)) {
       if (img?.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
     }
@@ -568,7 +571,12 @@ setup.addEventListener('submit', async event => {
   setup.querySelector('#error').textContent = ok ? '' : '请确认前三张图均为浏览器可读取的图片。';
   button.disabled = false;
 });
-localAssets().catch(() => undefined).then(show).then(ok => { setup.hidden = ok; });
+if (githubPages) {
+  // 在线访客直接使用随站点发布的素材，不读取或要求导入本地图片。
+  show().then(ok => { document.querySelector('#assets-pending').hidden = ok; });
+} else {
+  localAssets().catch(() => undefined).then(show).then(ok => { setup.hidden = ok; });
+}
 
 function handleGesture(gesture) {
   if (!gesture.visible) {
