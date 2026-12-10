@@ -1,0 +1,105 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #fff5f6; color: #67353e; font: 16px system-ui, sans-serif; }
+main { min-height: 100vh; display: grid; place-items: center; }
+form { width: min(92vw, 480px); padding: 28px; border: 1px solid #e8acba; border-radius: 16px; background: #fffafa; }
+h1 { margin-top: 0; font-size: 1.45rem; }
+label { display: block; margin: 16px 0; }
+input { display: block; width: 100%; margin-top: 4px; }
+button { padding: 8px 18px; border: 1px solid #ab5e71; border-radius: 8px; background: #fbdbe4; color: inherit; font: inherit; cursor: pointer; }
+#error:empty { display: none; }
+#stage { width: min(100vw, calc((100vh - 56px) * var(--ratio))); position: relative; user-select: none; }
+#background { display: block; width: 100%; height: auto; }
+#room { position: absolute; cursor: default; overflow: hidden; }
+#character, .prop { position: absolute; }
+#sprite img { display: block; width: 100%; height: auto; transform-origin: 50% 97%; }
+#sprite img + img { position: absolute; inset: 0; height: 100%; object-fit: contain; }
+.prop { cursor: grab; touch-action: none; }
+.prop img { display: block; width: 100%; height: auto; pointer-events: none; }
+#room.dragging, #room.dragging .prop { cursor: grabbing; }
+
+#room.has-hand, #room.has-hand .prop { cursor: none; }
+#hand { position: absolute; top: 0; left: 0; z-index: 4; pointer-events: none; }
+#hand img { display: block; width: 100%; height: auto; }
+
+#sprite { position: relative; transform-origin: 50% 97%; }
+#character { z-index: 1; }
+.prop { z-index: 2; }
+.prop.held { z-index: 3; }
+#effects { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.particle { position: absolute; display: block; height: auto; translate: -50% -50%; }
+.particle[data-effect="rose"] { transform-origin: 50% 90%; }
+
+
+#dialogue {
+  position: absolute;
+  z-index: 1;
+  left: 3%;
+  bottom: 7%;
+  width: 27%;
+  container-type: inline-size;
+  pointer-events: none;
+}
+.speech {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 8% 10%;
+  aspect-ratio: 3.8;
+  border: 1px solid #e8afbc;
+  border-radius: 1em;
+  background: #fffafaed;
+  color: #985565;
+  font: 600 clamp(8px, 6cqw, 24px)/1.2 "Nunito", "圆体", "YouYuan", "Hiragino Maru Gothic ProN", "PingFang SC", sans-serif;
+  text-align: center;
+  transition: transform var(--dialogue-ms, 340ms) cubic-bezier(.22, .72, .27, 1);
+}
+.speech.has-frame {
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.speech[data-slot="previous"] { transform: translateY(-109%); }
+.speech[data-slot="leaving"] { transform: translateY(-182%); }
+
+#mode-controls { min-height: 56px; padding: 8px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: .875rem; }
+#mode-controls button { flex: none; }
+#character:is([data-face="idle"], [data-face="blink"]) #sprite { animation: idle-breath var(--breath-ms, 3800ms) ease-in-out infinite; }
+@keyframes idle-breath { 50% { transform: scale(1.005, 1.012); } }
+#hand.gesture-dot { width: 13px !important; height: 13px; border-radius: 50%; border: 1px solid #985565; background: #fbdbe4; }
+@media (prefers-reduced-motion: reduce) {
+  #character #sprite { animation: none !important; }
+}
+
+#camera-preview {
+  position: absolute;
+  z-index: 5;
+  top: 4%;
+  right: 3%;
+  width: min(22%, 250px);
+  display: grid;
+  justify-items: end;
+  pointer-events: none;
+}
+#camera-preview-toggle {
+  z-index: 1;
+  margin-bottom: 4px;
+  padding: 3px 7px;
+  font-size: clamp(8px, 1vw, 13px);
+  border-radius: 6px;
+  pointer-events: auto;
+}
+#camera-preview-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(19dvh, 165px);
+  object-fit: contain;
+  border: 1px solid #dcafba;
+  border-radius: 9px;
+  background: #33262f;
+}

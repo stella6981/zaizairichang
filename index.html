@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>虚拟宠物</title>
+<link rel="stylesheet" href="style.css?v=10">
+<script src="app.js?v=12" defer></script>
+<main>
+  <form id="setup" hidden>
+    <h1>导入宠物素材</h1>
+    <p>选取原图后即可试玩。图片保存在当前浏览器。</p>
+    <label>图一 · 网页背景 <input name="background" type="file" accept="image/*" required></label>
+    <label>图二 · 待机角色 <input name="idle" type="file" accept="image/*" required></label>
+    <label>图三 · 食物 <input name="food" type="file" accept="image/*" required></label>
+    <label>闭眼 <input name="blink" type="file" accept="image/*"></label>
+    <label>期待 <input name="expect" type="file" accept="image/*"></label>
+    <label>咀嚼 <input name="chew" type="file" accept="image/*"></label>
+    <label>鼓腮闭嘴 <input name="puff" type="file" accept="image/*"></label>
+    <label>摸肚子 <input name="belly" type="file" accept="image/*"></label>
+    <label>被摸表情 <input name="pet" type="file" accept="image/*"></label>
+    <label>张开手 <input name="openHand" type="file" accept="image/*"></label>
+    <label>抚摸手 <input name="petHand" type="file" accept="image/*"></label>
+    <label>捏合手 <input name="pinchHand" type="file" accept="image/*"></label>
+    <label>左偏头 <input name="tiltLeft" type="file" accept="image/*"></label>
+    <label>右偏头 <input name="tiltRight" type="file" accept="image/*"></label>
+    <label>饼干 <input name="cookie" type="file" accept="image/*"></label>
+    <label>爱心 <input name="heart" type="file" accept="image/*"></label>
+    <label>玫瑰花 <input name="rose" type="file" accept="image/*"></label>
+    <label>透明底气泡框 <input name="bubble" type="file" accept="image/*"></label>
+    <button>进入预览</button>
+    <p id="error" role="status"></p>
+  </form>
+  <div id="pet-view" hidden>
+  <section id="stage" aria-label="虚拟宠物" hidden>
+    <img id="background" alt="" draggable="false">
+    <div id="room" aria-label="宠物互动区域">
+      <div id="character"><div id="sprite"></div></div>
+      <div id="food" class="prop"></div>
+      <div id="cookie" class="prop" hidden></div>
+      <div id="rose" class="prop" hidden></div>
+      <div id="dialogue" role="log" aria-label="角色对话" aria-relevant="additions"></div>
+      <div id="effects" aria-hidden="true"></div>
+      <aside id="camera-preview" aria-label="摄像头识别预览" hidden>
+        <button id="camera-preview-toggle" type="button" aria-controls="camera-preview-canvas" aria-expanded="true">收起镜头</button>
+        <canvas id="camera-preview-canvas" aria-label="镜像画面和手部骨骼"></canvas>
+      </aside>
+      <div id="hand" hidden aria-hidden="true"></div>
+    </div>
+  </section>
+  <div id="mode-controls" aria-label="操控模式">
+    <button id="camera-toggle" type="button" aria-pressed="false">开启摄像头</button>
+    <span id="camera-status" role="status">鼠标模式</span>
+  </div>
+  </div>
+</main>
+</html>
