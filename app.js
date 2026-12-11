@@ -111,7 +111,6 @@ let cameraSession;
 const gesturePointer = -1;
 const mobile = matchMedia('(max-width: 600px) and (orientation: portrait) and (pointer: coarse)');
 const mobileHud = document.querySelector('#mobile-hud');
-const mobileCamera = document.querySelector('#mobile-camera');
 const cameraTicker = document.querySelector('#mobile-ticker');
 const tickerLines = cameraTicker.querySelectorAll('span');
 const help = document.querySelector('#mobile-help');
@@ -131,10 +130,8 @@ function updateTicker() {
 function syncMobileLayout() {
   const enabled = mobile.matches;
   mobileHud.hidden = help.hidden = !enabled;
-  if (enabled) mobileCamera.append(cameraPreview);
-  else {
+  if (!enabled) {
     if (touchPointer !== undefined) finishTouch({ pointerId: touchPointer }, false);
-    room.insertBefore(cameraPreview, hand);
     if (guide.open) guide.close();
   }
   cameraCanvas.setAttribute('aria-label', enabled ? '镜像画面和手部定位圆点' : '镜像画面和手部骨骼');
