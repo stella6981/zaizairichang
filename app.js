@@ -39,6 +39,12 @@ const config = {
   handWidth: .072,
   handHotspot: [.25, .20],
   gestureGrabMargin: .018,
+  touch: {
+    grabMargin: 12,
+    head: { x: .50, y: .28, rx: .49, ry: .29 },
+    feedFace: { x: .50, y: .43, rx: .67, ry: .34 },
+    roseReach: { x: .50, y: .51, rx: .55, ry: .53 },
+  },
   // 摄像头摸头容差和位移阈值，分别以角色画布、互动区宽度为基准。
   gesturePet: {
     area: { x: .50, y: .28, rx: .48, ry: .27 },
@@ -103,6 +109,61 @@ const messages = [];
 let leavingMessage;
 let cameraSession;
 const gesturePointer = -1;
+const mobile = matchMedia('(max-width: 600px) and (orientation: portrait) and (pointer: coarse)');
+const mobileHud = document.querySelector('#mobile-hud');
+const mobileCamera = document.querySelector('#mobile-camera');
+const cameraTicker = document.querySelector('#mobile-ticker');
+const tickerLines = cameraTicker.querySelectorAll('span');
+const help = document.querySelector('#mobile-help');
+const guide = document.querySelector('#mobile-guide');
+const guideKey = 'zaizai-mobile-guide-seen';
+const tickerText = {
+  touch: '左右轻抚头顶 · 拖动甜点到嘴边松手 · 拖动玫瑰佩戴或取下',
+  camera: '四指并拢内扣，左右轻抚 · 捏住甜点喂到嘴边 · 捏住玫瑰佩戴或取下',
+};
+let touchPointer, guideSeen = false;
+function pointingMode() { return mobile.matches ? '触屏' : '鼠标'; }
+
+function updateTicker() {
+  const line = cameraSession?.active ? tickerText.camera : tickerText.touch;
+  for (const span of tickerLines) span.textContent = line;
+}
+function syncMobileLayout() {
+  const enabled = mobile.matches;
+  mobileHud.hidden = help.hidden = !enabled;
+  if (enabled) mobileCamera.append(cameraPreview);
+  else {
+    if (touchPointer !== undefined) finishTouch({ pointerId: touchPointer }, false);
+    room.insertBefore(cameraPreview, hand);
+    if (guide.open) guide.close();
+  }
+  cameraCanvas.setAttribute('aria-label', enabled ? '镜像画面和手部定位圆点' : '镜像画面和手部骨骼');
+  cameraToggle.textContent = cameraSession ? `切回${pointingMode()}` : '开启摄像头';
+  if (!cameraSession && /^(鼠标|触屏)模式$/.test(cameraStatus.textContent)) {
+    cameraStatus.textContent = `${pointingMode()}模式`;
+  }
+  updateTicker();
+}
+function openGuide() {
+  if (!mobile.matches || guide.open) return;
+  if (drag) finishDrag({ pointerId: drag.id }, false);
+  if (touchPointer !== undefined) finishTouch({ pointerId: touchPointer }, false);
+  leaveInteraction();
+  const bottom = Math.ceil(view.getBoundingClientRect().bottom + 8);
+  guide.style.setProperty('--guide-top', `${bottom}px`);
+  guide.showModal();
+}
+function offerGuide() {
+  if (!mobile.matches || guideSeen) return;
+  try { if (localStorage.getItem(guideKey)) return; } catch { /* 浏览器可能禁用存储。 */ }
+  guideSeen = true;
+  try { localStorage.setItem(guideKey, '1'); } catch { /* 当前页面内仍只自动提示一次。 */ }
+  openGuide();
+}
+help.addEventListener('click', openGuide);
+document.querySelector('#mobile-guide-close').addEventListener('click', () => guide.close());
+mobile.addEventListener('change', syncMobileLayout);
+syncMobileLayout();
 
 function layout(element, values) {
   for (const [key, value] of Object.entries(values)) element.style[key] = `${value * 100}%`;
@@ -337,9 +398,9 @@ function startBlooming() {
   bloomRose();
   roseLoop = setInterval(bloomRose, config.roseIntervalMs);
 }
-function roseOnCharacter(prop) {
+function roseOnCharacter(prop, touch = false) {
   const box = prop.getBoundingClientRect();
-  return hit(box.left + box.width / 2, box.top + box.height / 2, config.roseReach);
+  return hit(box.left + box.width / 2, box.top + box.height / 2, touch ? config.touch.roseReach : config.roseReach);
 }
 function animate(element, frames, duration) {
   return element.animate(frames, { duration: reduceMotion.matches ? 0 : duration, easing: 'ease-out' });
@@ -349,11 +410,12 @@ function moveProp(event) {
   drag.dx = event.clientX - drag.x;
   drag.dy = event.clientY - drag.y;
   drag.prop.style.transform = offset(drag.dx, drag.dy);
-  if (drag.prop.id === 'rose' && !roseOnCharacter(drag.prop)) stopBlooming();
+  if (drag.prop.id === 'rose' && !roseOnCharacter(drag.prop, event.pointerType === 'touch')) stopBlooming();
 }
 
 function petArea(event) {
-  return event.pointerType === 'gesture' ? config.gesturePet.area : config.head;
+  if (event.pointerType === 'gesture') return config.gesturePet.area;
+  return event.pointerType === 'touch' ? config.touch.head : config.head;
 }
 
 function moveInteraction(event) {
@@ -451,8 +513,8 @@ function animateChewing() {
 }
 
 // 佩戴位置以角色画布为参照，窗口缩放后重新映射到房间。
-function rosePlacement(prop) {
-  if (!roseOnCharacter(prop)) return null;
+function rosePlacement(prop, touch) {
+  if (!roseOnCharacter(prop, touch)) return null;
   const flower = prop.getBoundingClientRect();
   const pet = character.getBoundingClientRect();
   return { x: (flower.left - pet.left) / pet.width, y: (flower.top - pet.top) / pet.height };
@@ -467,10 +529,10 @@ function positionAttachedRose(prop) {
   });
 }
 
-function placeRose(prop, dropped, frozenPlacement) {
+function placeRose(prop, dropped, frozenPlacement, touch) {
   const from = prop.getBoundingClientRect();
   if (dropped) {
-    roseAttachment = frozenPlacement === undefined ? rosePlacement(prop) : frozenPlacement;
+    roseAttachment = frozenPlacement === undefined ? rosePlacement(prop, touch) : frozenPlacement;
   }
   prop.style.transform = '';
   if (roseAttachment) {
@@ -503,12 +565,12 @@ async function finishDrag(event, dropped) {
   prop.classList.remove('held');
   updateHand(dropped ? event : pointer);
   if (prop.id === 'rose') {
-    placeRose(prop, dropped, roseRelease?.placement);
+    placeRose(prop, dropped, roseRelease?.placement, event.pointerType === 'touch');
     return;
   }
   prop.style.transform = '';
   // 用松开时指针的位置判断投喂。取消、失去捕获和窗口缩放统一复位。
-  if (!dropped || !hit(event.clientX, event.clientY, config.feedFace)) {
+  if (!dropped || !hit(event.clientX, event.clientY, (event.pointerType === 'touch' ? config.touch.feedFace : config.feedFace))) {
     idle();
     const motion = animate(prop, [{ transform: offset(dx, dy) }, { transform: 'none' }], config.returnMs);
     returnMotions.set(prop, motion);
@@ -539,7 +601,34 @@ for (const prop of props) {
   prop.addEventListener('pointercancel', event => finishDrag(event, false));
   prop.addEventListener('lostpointercapture', event => finishDrag(event, false));
 }
+function finishTouch(event, dropped) {
+  if (event.pointerId !== touchPointer) return;
+  touchPointer = undefined;
+  finishDrag(event, dropped);
+  stopPetting();
+}
+
+room.addEventListener('pointerdown', event => {
+  if (!mobile.matches || event.pointerType !== 'touch' || cameraSession?.active ||
+      touchPointer !== undefined || drag || feeding) return;
+  const exact = event.target.closest('.prop');
+  const prop = exact || nearestProp(event, config.touch.grabMargin);
+  if (!prop && !hit(event.clientX, event.clientY, config.touch.head)) return;
+  event.preventDefault();
+  touchPointer = event.pointerId;
+  room.setPointerCapture(event.pointerId);
+  if (prop) startDrag(prop, event);
+  else moveInteraction(event);
+});
+room.addEventListener('pointermove', event => {
+  if (event.pointerId === touchPointer) moveInteraction(event);
+});
+room.addEventListener('pointerup', event => finishTouch(event, true));
+room.addEventListener('pointercancel', event => finishTouch(event, false));
+room.addEventListener('lostpointercapture', event => finishTouch(event, false));
+
 window.addEventListener('resize', () => {
+  if (touchPointer !== undefined) finishTouch({ pointerId: touchPointer }, false);
   if (drag) finishDrag({ pointerId: drag.id }, false);
   if (roseAttachment) positionAttachedRose(document.querySelector('#rose'));
 });
@@ -578,7 +667,24 @@ if (githubPages) {
   localAssets().catch(() => undefined).then(show).then(ok => { setup.hidden = ok; });
 }
 
+function nearestProp(event, margin, allowRose = true) {
+  let nearest = margin, target;
+  for (const prop of props) {
+    if ((!allowRose && prop.id === 'rose') || prop.hidden || prop.style.visibility === 'hidden') continue;
+    const rect = prop.getBoundingClientRect();
+    const dx = Math.max(rect.left - event.clientX, 0, event.clientX - rect.right);
+    const dy = Math.max(rect.top - event.clientY, 0, event.clientY - rect.bottom);
+    const distance = Math.hypot(dx, dy);
+    if (distance <= nearest) {
+      nearest = distance;
+      target = prop;
+    }
+  }
+  return target;
+}
+
 function handleGesture(gesture) {
+  if (guide.open) return;
   if (!gesture.visible) {
     if (gesture.expired && drag?.id === gesturePointer) finishDrag({ pointerId: gesturePointer }, false);
     leaveInteraction();
@@ -619,22 +725,7 @@ function handleGesture(gesture) {
   }
   if (gesture.change === 'grab') {
     const exact = document.elementFromPoint(event.clientX, event.clientY)?.closest('.prop');
-    const margin = box.width * config.gestureGrabMargin;
-    let nearest = margin;
-    let target = exact;
-    if (!target) {
-      for (const prop of props) {
-        if (prop.id === 'rose' || prop.hidden || prop.style.visibility === 'hidden') continue;
-        const rect = prop.getBoundingClientRect();
-        const dx = Math.max(rect.left - event.clientX, 0, event.clientX - rect.right);
-        const dy = Math.max(rect.top - event.clientY, 0, event.clientY - rect.bottom);
-        const distance = Math.hypot(dx, dy);
-        if (distance <= nearest) {
-          nearest = distance;
-          target = prop;
-        }
-      }
-    }
+    let target = exact || nearestProp(event, box.width * config.gestureGrabMargin, false);
     if (target?.id === 'rose' && gesture.pinchStart) {
       const start = document.elementFromPoint(
         box.left + gesture.pinchStart.x * box.width, box.top + gesture.pinchStart.y * box.height);
@@ -646,7 +737,7 @@ function handleGesture(gesture) {
   else moveInteraction(event);
 }
 
-function useMouse(message = '鼠标模式') {
+function useMouse(message = `${pointingMode()}模式`) {
   const session = cameraSession;
   cameraSession = undefined;
   session?.controller.abort();
@@ -656,6 +747,7 @@ function useMouse(message = '鼠标模式') {
   cameraToggle.setAttribute('aria-pressed', 'false');
   cameraToggle.textContent = '开启摄像头';
   cameraStatus.textContent = message;
+  updateTicker();
 }
 
 function cameraPolicyAllows() {
@@ -694,48 +786,52 @@ cameraToggle.addEventListener('click', async () => {
     return;
   }
   if (!window.isSecureContext) {
-    useMouse('摄像头需要 HTTPS 或 localhost，已切回鼠标模式');
+    useMouse(`摄像头需要 HTTPS 或 localhost，已切回${pointingMode()}模式`);
     return;
   }
   if (cameraPolicyAllows() === false) {
     const reason = await cameraFailureMessage({ name: 'NotAllowedError' });
-    useMouse(`${reason}，已切回鼠标模式`);
+    useMouse(`${reason}，已切回${pointingMode()}模式`);
     return;
   }
   if (!navigator.mediaDevices?.getUserMedia) {
-    useMouse('当前浏览器不提供摄像头接口，已切回鼠标模式');
+    useMouse(`当前浏览器不提供摄像头接口，已切回${pointingMode()}模式`);
     return;
   }
   const session = { controller: new AbortController(), active: false };
   cameraSession = session;
-  cameraToggle.textContent = '切回鼠标';
+  cameraToggle.textContent = `切回${pointingMode()}`;
   cameraStatus.textContent = '正在开启摄像头…';
   const onFailure = async error => {
     if (cameraSession !== session) return;
     console.info('摄像头诊断', { name: error.name, stage: error.cameraStage,
       embedded: window.self !== window.top, policyAllowsCamera: cameraPolicyAllows() });
     const reason = await cameraFailureMessage(error);
-    if (cameraSession === session) useMouse(`${reason}，已切回鼠标模式`);
+    if (cameraSession === session) useMouse(`${reason}，已切回${pointingMode()}模式`);
   };
   try {
-    const { startHandCamera } = await import('./hand-camera.js?v=4').catch(error => {
+    const { startHandCamera } = await import('./hand-camera.js?v=5').catch(error => {
       throw Object.assign(error, { cameraStage: 'model' });
     });
     session.controller.signal.throwIfAborted();
     await startHandCamera({
       signal: session.controller.signal,
       preview: cameraCanvas,
+      previewDot: () => mobile.matches,
       onGesture: gesture => { if (cameraSession === session && session.active) handleGesture(gesture); },
       onFailure,
     });
     if (cameraSession !== session) return;
     if (drag) finishDrag({ pointerId: drag.id }, false);
     leaveInteraction();
+    if (touchPointer !== undefined) finishTouch({ pointerId: touchPointer }, false);
     session.active = true;
     cameraToggle.setAttribute('aria-pressed', 'true');
     cameraPreview.hidden = false;
     setPreviewExpanded(true);
     cameraStatus.textContent = '手势模式 · 四指并拢内扣，捏合抓取';
+    updateTicker();
+    offerGuide();
   } catch (error) {
     onFailure(error);
   }

@@ -59,12 +59,7 @@ export function createGestureTracker() {
     }
 
     // 掌心用手腕和四个指根估算，与指尖弯曲程度无关。
-    const palmBase = [0, 5, 9, 13, 17].map(index => points[index]);
-    const center = {
-      x: palmBase.reduce((sum, point) => sum + point.x, 0) / palmBase.length,
-      y: palmBase.reduce((sum, point) => sum + point.y, 0) / palmBase.length,
-    };
-    palm = smoothPoint(palm, center);
+    palm = smoothPoint(palm, palmCenter(points));
     cursor = smoothPoint(cursor, points[8]);
     if (beginningPinch) pinchStart = cursor;
     const canPet = !pinched && candidate !== true && !requireRelease;
@@ -76,7 +71,15 @@ export function createGestureTracker() {
   };
 }
 
-function drawPreview(canvas, video, points) {
+function palmCenter(points) {
+  const bases = [0, 5, 9, 13, 17].map(index => points[index]);
+  return {
+    x: bases.reduce((sum, point) => sum + point.x, 0) / bases.length,
+    y: bases.reduce((sum, point) => sum + point.y, 0) / bases.length,
+  };
+}
+
+function drawPreview(canvas, video, points, dotOnly) {
   if (!canvas || canvas.hidden) return;
   const { videoWidth: width, videoHeight: height } = video;
   if (!width || !height) return;
@@ -90,6 +93,17 @@ function drawPreview(canvas, video, points) {
   context.setTransform(-1, 0, 0, 1, width, 0);
   context.drawImage(video, 0, 0, width, height);
   if (points?.length !== 21) return;
+  if (dotOnly) {
+    const palm = palmCenter(points);
+    context.fillStyle = '#ff88b1';
+    context.strokeStyle = '#fff0f5';
+    context.lineWidth = Math.max(2, width / 160);
+    context.beginPath();
+    context.arc(palm.x * width, palm.y * height, Math.max(6, width / 50), 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    return;
+  }
   context.strokeStyle = '#92f2a8';
   context.lineWidth = Math.max(2, width / 180);
   context.lineCap = 'round';
@@ -107,7 +121,7 @@ function drawPreview(canvas, video, points) {
   }
 }
 
-export async function startHandCamera({ signal, preview, onGesture, onFailure }) {
+export async function startHandCamera({ signal, preview, previewDot, onGesture, onFailure }) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('此页面无法使用摄像头，请通过 HTTPS 或 localhost 打开');
   const video = document.createElement('video');
   video.muted = true;
@@ -164,7 +178,7 @@ export async function startHandCamera({ signal, preview, onGesture, onFailure })
           previousFrame = now;
           const results = detector.detectForVideo(video, now);
           const points = results.landmarks[0];
-          drawPreview(preview, video, points);
+          drawPreview(preview, video, points, previewDot?.());
           onGesture(trackGesture(points, now, video.videoWidth / video.videoHeight));
         } else if (now - previousFrame > 400) {
           onGesture(trackGesture(undefined, now));

@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>崽崽日常</title>
-<link rel="stylesheet" href="style.css?v=10">
-<script src="app.js?v=13" defer></script>
+<link rel="stylesheet" href="style.css?v=14">
+<script src="app.js?v=14" defer></script>
 <main>
   <section id="assets-pending" hidden aria-live="polite">
     <h1>仔仔日常</h1>
@@ -35,6 +35,12 @@
     <p id="error" role="status"></p>
   </form>
   <div id="pet-view" hidden>
+  <div id="mobile-hud" hidden>
+    <div id="mobile-camera"></div>
+    <div id="mobile-ticker" aria-label="操作提示">
+      <div class="ticker-track"><span></span><span aria-hidden="true"></span></div>
+    </div>
+  </div>
   <section id="stage" aria-label="虚拟宠物" hidden>
     <img id="background" alt="" draggable="false">
     <div id="room" aria-label="宠物互动区域">
@@ -54,7 +60,18 @@
   <div id="mode-controls" aria-label="操控模式">
     <button id="camera-toggle" type="button" aria-pressed="false">开启摄像头</button>
     <span id="camera-status" role="status">鼠标模式</span>
+    <button id="mobile-help" type="button" aria-label="查看操作教程" hidden>?</button>
   </div>
   </div>
+  <dialog id="mobile-guide" aria-labelledby="mobile-guide-title">
+    <h2 id="mobile-guide-title">和崽崽一起玩吧！</h2>
+    <ul>
+      <li>摸摸头：四指并拢内扣，在头顶左右轻抚。</li>
+      <li>喂甜点：捏住甜点，移到嘴边松开。</li>
+      <li>戴花花：捏住玫瑰花，移到身上松开。</li>
+      <li>取花花：再次捏住玫瑰花，将它移开。</li>
+    </ul>
+    <button id="mobile-guide-close" type="button" autofocus>知道啦！</button>
+  </dialog>
 </main>
 </html>
