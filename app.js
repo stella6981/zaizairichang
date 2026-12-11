@@ -112,38 +112,39 @@ let cameraSession;
 const gesturePointer = -1;
 const mobile = matchMedia('(max-width: 600px) and (orientation: portrait) and (pointer: coarse)');
 const mobileHud = document.querySelector('#mobile-hud');
-const cameraTicker = document.querySelector('#mobile-ticker');
-const tickerLines = cameraTicker.querySelectorAll('span');
+const mobileModes = document.querySelector('#mobile-modes');
+const mobileGestureMode = document.querySelector('#mobile-gesture-mode');
+const mobileTouchMode = document.querySelector('#mobile-touch-mode');
 const help = document.querySelector('#mobile-help');
 const guide = document.querySelector('#mobile-guide');
 const gestureGuide = document.querySelector('#gesture-guide');
 const touchGuide = document.querySelector('#touch-guide');
 const guideKey = 'zaizai-mobile-guide-seen';
-const tickerText = {
-  touch: '左右轻抚头顶 · 拖动甜点到嘴边松手 · 拖动玫瑰佩戴或取下',
-  camera: '四指并拢内扣，左右轻抚 · 捏住甜点喂到嘴边 · 捏住玫瑰佩戴或取下',
-};
 let touchPointer, guideSeen = false;
 function pointingMode() { return mobile.matches ? '触屏' : '鼠标'; }
 
-function updateTicker() {
-  const line = cameraSession?.active ? tickerText.camera : tickerText.touch;
-  for (const span of tickerLines) span.textContent = line;
-}
 function gestureModeLabel() {
   return mobile.matches ? '手势模式' : '手势模式 · 四指并拢内扣，捏合抓取';
 }
-function updateGuideMode() {
-  gestureGuide.hidden = !cameraSession?.active;
-  touchGuide.hidden = !!cameraSession?.active;
+function syncModeControls() {
+  const gestureActive = !!cameraSession?.active;
+  mobileGestureMode.setAttribute('aria-pressed', String(gestureActive));
+  mobileGestureMode.disabled = !!cameraSession && !gestureActive;
+  mobileTouchMode.setAttribute('aria-pressed', String(!gestureActive));
+  gestureGuide.hidden = !gestureActive;
+  touchGuide.hidden = gestureActive;
+}
+function closeGuide() {
+  guide.hidden = true;
+  help.setAttribute('aria-expanded', 'false');
 }
 function syncMobileLayout() {
   const enabled = mobile.matches;
-  mobileHud.hidden = help.hidden = !enabled;
+  mobileHud.hidden = mobileModes.hidden = help.hidden = !enabled;
   if (enabled) stage.append(cameraPreview);
   else {
     if (touchPointer !== undefined) finishTouch({ pointerId: touchPointer }, false);
-    if (guide.open) guide.close();
+    closeGuide();
     room.insertBefore(cameraPreview, hand);
   }
   if (images?.rose && !roseAttachment && drag?.prop.id !== 'rose') layout(document.querySelector('#rose'), roseHome());
@@ -152,17 +153,18 @@ function syncMobileLayout() {
   else if (!cameraSession && /^(鼠标|触屏)模式$/.test(cameraStatus.textContent)) {
     cameraStatus.textContent = `${pointingMode()}模式`;
   }
-  updateTicker();
+  syncModeControls();
 }
-function openGuide() {
-  if (!mobile.matches || guide.open) return;
-  if (drag) finishDrag({ pointerId: drag.id }, false);
-  if (touchPointer !== undefined) finishTouch({ pointerId: touchPointer }, false);
-  leaveInteraction();
+function sizeGuide() {
   const bottom = Math.ceil(view.getBoundingClientRect().bottom + 8);
   guide.style.setProperty('--guide-top', `${bottom}px`);
-  updateGuideMode();
-  guide.showModal();
+}
+function openGuide() {
+  if (!mobile.matches || !guide.hidden) return;
+  sizeGuide();
+  syncModeControls();
+  guide.hidden = false;
+  help.setAttribute('aria-expanded', 'true');
 }
 function offerGuide() {
   if (!mobile.matches || guideSeen) return;
@@ -172,7 +174,10 @@ function offerGuide() {
   openGuide();
 }
 help.addEventListener('click', openGuide);
-document.querySelector('#mobile-guide-close').addEventListener('click', () => guide.close());
+document.querySelector('#mobile-guide-close').addEventListener('click', closeGuide);
+mobileGestureMode.addEventListener('click', startCamera);
+mobileTouchMode.addEventListener('click', () => { if (cameraSession) useMouse(); });
+window.addEventListener('resize', () => { if (!guide.hidden) sizeGuide(); });
 mobile.addEventListener('change', syncMobileLayout);
 syncMobileLayout();
 
@@ -697,7 +702,6 @@ function nearestProp(event, margin, allowRose = true) {
 }
 
 function handleGesture(gesture) {
-  if (guide.open) return;
   if (!gesture.visible) {
     if (gesture.expired && drag?.id === gesturePointer) finishDrag({ pointerId: gesturePointer }, false);
     leaveInteraction();
@@ -760,8 +764,7 @@ function useMouse(message = `${pointingMode()}模式`) {
   cameraToggle.setAttribute('aria-pressed', 'false');
   cameraToggle.textContent = '开启摄像头';
   cameraStatus.textContent = message;
-  if (guide.open) updateGuideMode();
-  updateTicker();
+  syncModeControls();
 }
 
 function cameraPolicyAllows() {
@@ -794,11 +797,13 @@ async function cameraFailureMessage(error) {
   }[error.name] || '摄像头启动失败，请检查设备后重试';
 }
 
-cameraToggle.addEventListener('click', async () => {
-  if (cameraSession) {
-    useMouse();
-    return;
-  }
+cameraToggle.addEventListener('click', () => {
+  if (cameraSession) useMouse();
+  else startCamera();
+});
+
+async function startCamera() {
+  if (cameraSession) return;
   if (!window.isSecureContext) {
     useMouse(`摄像头需要 HTTPS 或 localhost，已切回${pointingMode()}模式`);
     return;
@@ -816,6 +821,7 @@ cameraToggle.addEventListener('click', async () => {
   cameraSession = session;
   cameraToggle.textContent = `切回${pointingMode()}`;
   cameraStatus.textContent = '正在开启摄像头…';
+  syncModeControls();
   const onFailure = async error => {
     if (cameraSession !== session) return;
     console.info('摄像头诊断', { name: error.name, stage: error.cameraStage,
@@ -853,11 +859,10 @@ cameraToggle.addEventListener('click', async () => {
     cameraPreview.hidden = false;
     setPreviewExpanded(true);
     cameraStatus.textContent = gestureModeLabel();
-    if (guide.open) updateGuideMode();
-    updateTicker();
+    syncModeControls();
     offerGuide();
   } catch (error) {
     onFailure(error);
   }
-});
+}
 window.addEventListener('pagehide', () => { if (cameraSession) useMouse(); });

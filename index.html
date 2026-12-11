@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>崽崽日常</title>
-<link rel="stylesheet" href="style.css?v=19">
-<script src="app.js?v=18" defer></script>
+<link rel="stylesheet" href="style.css?v=20">
+<script src="app.js?v=20" defer></script>
 <main>
   <section id="assets-pending" hidden aria-live="polite">
     <h1>仔仔日常</h1>
@@ -37,7 +37,7 @@
   <div id="pet-view" hidden>
   <div id="mobile-hud" hidden>
     <div id="mobile-ticker" aria-label="操作提示">
-      <div class="ticker-track"><span></span><span aria-hidden="true"></span></div>
+      <div class="ticker-track"><span>今天过得怎么样呀？ · 辛苦啦，来这里休息一下吧♡ · 摸摸我的头，烦恼就跑掉啦～ · 能见到你真开心！ · 今天也要好好爱自己哦～</span><span aria-hidden="true">今天过得怎么样呀？ · 辛苦啦，来这里休息一下吧♡ · 摸摸我的头，烦恼就跑掉啦～ · 能见到你真开心！ · 今天也要好好爱自己哦～</span></div>
     </div>
   </div>
   <section id="stage" aria-label="虚拟宠物" hidden>
@@ -59,10 +59,13 @@
   <div id="mode-controls" aria-label="操控模式">
     <button id="camera-toggle" type="button" aria-pressed="false">开启摄像头</button>
     <span id="camera-status" role="status">鼠标模式</span>
-    <button id="mobile-help" type="button" aria-label="查看操作教程" hidden>?</button>
+    <div id="mobile-modes" role="group" aria-label="选择操控模式" hidden>
+      <button id="mobile-gesture-mode" type="button" aria-pressed="false">手势模式</button>
+      <button id="mobile-touch-mode" type="button" aria-pressed="true">触屏模式</button>
+    </div>
+    <button id="mobile-help" type="button" aria-label="查看操作教程" aria-controls="mobile-guide" aria-expanded="false" hidden>?</button>
   </div>
-  </div>
-  <dialog id="mobile-guide" aria-labelledby="mobile-guide-title">
+  <aside id="mobile-guide" aria-labelledby="mobile-guide-title" hidden>
     <h2 id="mobile-guide-title">和崽崽一起玩吧！</h2>
     <div class="mobile-guide-content">
       <section id="gesture-guide" hidden>
@@ -84,7 +87,8 @@
         </ul>
       </section>
     </div>
-    <button id="mobile-guide-close" type="button" autofocus>知道啦！</button>
-  </dialog>
+    <button id="mobile-guide-close" type="button">知道啦！</button>
+  </aside>
+  </div>
 </main>
 </html>

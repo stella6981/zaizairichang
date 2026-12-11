@@ -175,14 +175,26 @@ button { padding: 8px 18px; border: 1px solid #ab5e71; border-radius: 8px; backg
   #mode-controls { gap: 12px; font-size: 13px; text-align: center; }
   #mode-controls button, #camera-preview-toggle, #mobile-guide button { touch-action: manipulation; }
   #mode-controls button { padding: 7px 10px; }
+  #camera-toggle { display: none; }
+  #camera-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #mobile-modes { display: flex; align-items: center; gap: 6px; }
+  #mobile-modes button { border-color: transparent; background: transparent; }
+  #mobile-modes button[aria-pressed="true"] { border-color: #cd8b9e; background: #fbdbe4; }
   #mode-controls #mobile-help { border-radius: 50%; width: 34px; height: 34px; padding: 0; }
   #mobile-guide {
-    position: fixed;
-    --guide-inset: min(var(--guide-top, 55dvh), calc(100dvh - 150px));
-    inset: var(--guide-inset) 0 auto;
+    position: absolute;
+    inset: calc(100% + 8px) 0 auto;
+    z-index: 6;
     margin: 0 auto;
     width: min(88vw, 345px);
-    max-height: calc(100dvh - var(--guide-inset) - 10px);
+    max-height: max(150px, calc(100dvh - var(--guide-top, 55dvh) - 10px));
     overflow: hidden;
     padding: 14px 16px;
     border: 2px solid #e8afbc;
@@ -192,9 +204,6 @@ button { padding: 8px 18px; border: 1px solid #ab5e71; border-radius: 8px; backg
     box-shadow: 3px 4px 0 #efd0da;
     font-size: 13px;
     text-align: center;
-  }
-  #mobile-guide::backdrop { background: #5027341a; }
-  #mobile-guide[open] {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
     gap: 9px;
