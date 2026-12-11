@@ -178,12 +178,13 @@ button { padding: 8px 18px; border: 1px solid #ab5e71; border-radius: 8px; backg
   #mode-controls #mobile-help { border-radius: 50%; width: 34px; height: 34px; padding: 0; }
   #mobile-guide {
     position: fixed;
-    inset: var(--guide-top, 55dvh) 0 auto;
+    --guide-inset: min(var(--guide-top, 55dvh), calc(100dvh - 150px));
+    inset: var(--guide-inset) 0 auto;
     margin: 0 auto;
     width: min(88vw, 345px);
-    max-height: calc(100dvh - var(--guide-top, 55dvh) - 10px);
-    overflow: auto;
-    padding: 15px 16px;
+    max-height: calc(100dvh - var(--guide-inset) - 10px);
+    overflow: hidden;
+    padding: 14px 16px;
     border: 2px solid #e8afbc;
     border-radius: 12px;
     background: #fff0f4;
@@ -193,10 +194,16 @@ button { padding: 8px 18px; border: 1px solid #ab5e71; border-radius: 8px; backg
     text-align: center;
   }
   #mobile-guide::backdrop { background: #5027341a; }
-  #mobile-guide h2 { margin: 0 0 7px; font-size: 17px; }
-  #mobile-guide h3 { margin: 0 0 3px; color: #865361; font-size: 14px; }
-  #mobile-guide p { margin: 0 0 8px; color: #985565; line-height: 1.45; }
-  #mobile-guide ul { margin: 0 0 10px; padding: 0; list-style: none; text-align: left; line-height: 1.8; }
+  #mobile-guide[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 9px;
+    justify-items: center;
+  }
+  #mobile-guide h2 { margin: 0; font-size: 17px; }
+  #mobile-guide .mobile-guide-content { width: 100%; min-height: 0; overflow: auto; }
+  #mobile-guide p { margin: 0 0 7px; color: #985565; line-height: 1.45; }
+  #mobile-guide ul { margin: 0; padding: 0; list-style: none; text-align: left; line-height: 1.8; }
   #mobile-guide button { padding: 5px 14px; }
 }
 @media (max-width: 600px) and (orientation: portrait) and (pointer: coarse) and (prefers-reduced-motion: reduce) {
