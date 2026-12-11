@@ -147,13 +147,13 @@ button { padding: 8px 18px; border: 1px solid #ab5e71; border-radius: 8px; backg
     border-radius: 9px;
     background: #fff0f4;
     color: #875363;
-    font-size: 12px;
-    line-height: 1.8;
+    font-size: 10px;
+    line-height: 21.6px;
   }
   .ticker-track {
     display: flex;
     width: max-content;
-    animation: ticker-slide 25s linear infinite;
+    animation: ticker-slide 39s linear infinite;
   }
   .ticker-track span { flex: none; min-width: 80vw; padding-inline: 18px 40px; white-space: nowrap; }
   @keyframes ticker-slide { to { transform: translateX(-50%); } }
