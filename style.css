@@ -133,9 +133,9 @@ button { padding: 8px 18px; border: 1px solid #ab5e71; border-radius: 8px; backg
   #camera-preview-canvas {
     aspect-ratio: 16 / 9;
     max-height: none;
-    /* 完整画面和骨骼共用原始画布，留白只用于保持比例。 */
-    object-fit: contain;
-    object-position: center;
+    /* 原始画面与骨骼共用画布，预览等比裁切，取景中心略向下。 */
+    object-fit: cover;
+    object-position: 50% 57%;
     border: 2px solid #e8afbc;
     border-radius: 9px;
     background: #fbe6ee;
