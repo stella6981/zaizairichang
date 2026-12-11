@@ -116,6 +116,8 @@ const cameraTicker = document.querySelector('#mobile-ticker');
 const tickerLines = cameraTicker.querySelectorAll('span');
 const help = document.querySelector('#mobile-help');
 const guide = document.querySelector('#mobile-guide');
+const gestureGuide = document.querySelector('#gesture-guide');
+const touchGuide = document.querySelector('#touch-guide');
 const guideKey = 'zaizai-mobile-guide-seen';
 const tickerText = {
   touch: '左右轻抚头顶 · 拖动甜点到嘴边松手 · 拖动玫瑰佩戴或取下',
@@ -128,6 +130,13 @@ function updateTicker() {
   const line = cameraSession?.active ? tickerText.camera : tickerText.touch;
   for (const span of tickerLines) span.textContent = line;
 }
+function gestureModeLabel() {
+  return mobile.matches ? '手势模式' : '手势模式 · 四指并拢内扣，捏合抓取';
+}
+function updateGuideMode() {
+  gestureGuide.hidden = !cameraSession?.active;
+  touchGuide.hidden = !!cameraSession?.active;
+}
 function syncMobileLayout() {
   const enabled = mobile.matches;
   mobileHud.hidden = help.hidden = !enabled;
@@ -139,7 +148,8 @@ function syncMobileLayout() {
   }
   if (images?.rose && !roseAttachment && drag?.prop.id !== 'rose') layout(document.querySelector('#rose'), roseHome());
   cameraToggle.textContent = cameraSession ? `切回${pointingMode()}` : '开启摄像头';
-  if (!cameraSession && /^(鼠标|触屏)模式$/.test(cameraStatus.textContent)) {
+  if (cameraSession?.active) cameraStatus.textContent = gestureModeLabel();
+  else if (!cameraSession && /^(鼠标|触屏)模式$/.test(cameraStatus.textContent)) {
     cameraStatus.textContent = `${pointingMode()}模式`;
   }
   updateTicker();
@@ -151,6 +161,7 @@ function openGuide() {
   leaveInteraction();
   const bottom = Math.ceil(view.getBoundingClientRect().bottom + 8);
   guide.style.setProperty('--guide-top', `${bottom}px`);
+  updateGuideMode();
   guide.showModal();
 }
 function offerGuide() {
@@ -749,6 +760,7 @@ function useMouse(message = `${pointingMode()}模式`) {
   cameraToggle.setAttribute('aria-pressed', 'false');
   cameraToggle.textContent = '开启摄像头';
   cameraStatus.textContent = message;
+  if (guide.open) updateGuideMode();
   updateTicker();
 }
 
@@ -840,7 +852,8 @@ cameraToggle.addEventListener('click', async () => {
     cameraToggle.setAttribute('aria-pressed', 'true');
     cameraPreview.hidden = false;
     setPreviewExpanded(true);
-    cameraStatus.textContent = '手势模式 · 四指并拢内扣，捏合抓取';
+    cameraStatus.textContent = gestureModeLabel();
+    if (guide.open) updateGuideMode();
     updateTicker();
     offerGuide();
   } catch (error) {
