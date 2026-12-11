@@ -79,7 +79,7 @@ function palmCenter(points) {
   };
 }
 
-function drawPreview(canvas, video, points, dotOnly) {
+function drawPreview(canvas, video, points) {
   if (!canvas || canvas.hidden) return;
   const { videoWidth: width, videoHeight: height } = video;
   if (!width || !height) return;
@@ -93,17 +93,6 @@ function drawPreview(canvas, video, points, dotOnly) {
   context.setTransform(-1, 0, 0, 1, width, 0);
   context.drawImage(video, 0, 0, width, height);
   if (points?.length !== 21) return;
-  if (dotOnly) {
-    const palm = palmCenter(points);
-    context.fillStyle = '#ff88b1';
-    context.strokeStyle = '#fff0f5';
-    context.lineWidth = Math.max(2, width / 160);
-    context.beginPath();
-    context.arc(palm.x * width, palm.y * height, Math.max(6, width / 50), 0, Math.PI * 2);
-    context.fill();
-    context.stroke();
-    return;
-  }
   context.strokeStyle = '#92f2a8';
   context.lineWidth = Math.max(2, width / 180);
   context.lineCap = 'round';
@@ -121,17 +110,26 @@ function drawPreview(canvas, video, points, dotOnly) {
   }
 }
 
-export async function startHandCamera({ signal, preview, previewDot, onGesture, onFailure }) {
+export async function startHandCamera({ signal, preview, capturedStream, onGesture, onFailure }) {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('此页面无法使用摄像头，请通过 HTTPS 或 localhost 打开');
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
-  let stream, detector, frame;
+  if (capturedStream) {
+    // iOS WebKit 更可靠地播放挂载到 DOM 的静音内联视频。
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.setAttribute('aria-hidden', 'true');
+    video.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:.01;pointer-events:none';
+    document.body.append(video);
+  }
+  let stream = capturedStream, detector, frame;
   let stage = 'capture';
   function stop() {
     cancelAnimationFrame(frame);
     video.pause();
     video.srcObject = null;
+    if (capturedStream) video.remove();
     if (preview) preview.width = preview.width;
     for (const track of stream?.getTracks() ?? []) track.stop();
     detector?.close();
@@ -139,7 +137,7 @@ export async function startHandCamera({ signal, preview, previewDot, onGesture, 
   }
   signal.addEventListener('abort', stop, { once: true });
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
+    stream ??= await navigator.mediaDevices.getUserMedia({ audio: false, video: {
       facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 },
     } });
     signal.throwIfAborted();
@@ -178,7 +176,7 @@ export async function startHandCamera({ signal, preview, previewDot, onGesture, 
           previousFrame = now;
           const results = detector.detectForVideo(video, now);
           const points = results.landmarks[0];
-          drawPreview(preview, video, points, previewDot?.());
+          drawPreview(preview, video, points);
           onGesture(trackGesture(points, now, video.videoWidth / video.videoHeight));
         } else if (now - previousFrame > 400) {
           onGesture(trackGesture(undefined, now));

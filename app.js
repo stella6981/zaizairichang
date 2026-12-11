@@ -41,6 +41,7 @@ const config = {
   gestureGrabMargin: .018,
   touch: {
     grabMargin: 12,
+    roseHome: { left: .84, top: .52 },
     head: { x: .50, y: .28, rx: .49, ry: .29 },
     feedFace: { x: .50, y: .43, rx: .67, ry: .34 },
     roseReach: { x: .50, y: .51, rx: .55, ry: .53 },
@@ -130,11 +131,13 @@ function updateTicker() {
 function syncMobileLayout() {
   const enabled = mobile.matches;
   mobileHud.hidden = help.hidden = !enabled;
-  if (!enabled) {
+  if (enabled) stage.append(cameraPreview);
+  else {
     if (touchPointer !== undefined) finishTouch({ pointerId: touchPointer }, false);
     if (guide.open) guide.close();
+    room.insertBefore(cameraPreview, hand);
   }
-  cameraCanvas.setAttribute('aria-label', enabled ? '镜像画面和手部定位圆点' : '镜像画面和手部骨骼');
+  if (images?.rose && !roseAttachment && drag?.prop.id !== 'rose') layout(document.querySelector('#rose'), roseHome());
   cameraToggle.textContent = cameraSession ? `切回${pointingMode()}` : '开启摄像头';
   if (!cameraSession && /^(鼠标|触屏)模式$/.test(cameraStatus.textContent)) {
     cameraStatus.textContent = `${pointingMode()}模式`;
@@ -203,7 +206,7 @@ async function show(files) {
     const { label, ...position } = config.props[prop.id];
     image.alt = label;
     prop.append(image);
-    layout(prop, position);
+    layout(prop, prop.id === 'rose' ? { ...position, ...roseHome() } : position);
     prop.hidden = false;
   }
   hand.append(...hands.map(name => images[name]).filter(Boolean));
@@ -510,6 +513,8 @@ function animateChewing() {
 }
 
 // 佩戴位置以角色画布为参照，窗口缩放后重新映射到房间。
+function roseHome() { return mobile.matches ? config.touch.roseHome : config.props.rose; }
+
 function rosePlacement(prop, touch) {
   if (!roseOnCharacter(prop, touch)) return null;
   const flower = prop.getBoundingClientRect();
@@ -540,7 +545,7 @@ function placeRose(prop, dropped, frozenPlacement, touch) {
       return;
     }
   } else {
-    const { left, top } = config.props.rose;
+    const { left, top } = roseHome();
     layout(prop, { left, top });
     stopBlooming();
   }
@@ -807,14 +812,23 @@ cameraToggle.addEventListener('click', async () => {
     if (cameraSession === session) useMouse(`${reason}，已切回${pointingMode()}模式`);
   };
   try {
-    const { startHandCamera } = await import('./hand-camera.js?v=5').catch(error => {
+    // iOS 和内置浏览器在按钮点击产生的用户手势内直接申请摄像头。
+    let stream;
+    if (mobile.matches) {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'user' } } });
+      const closeTracks = () => stream.getTracks().forEach(track => track.stop());
+      if (session.controller.signal.aborted) closeTracks();
+      else session.controller.signal.addEventListener('abort', closeTracks, { once: true });
+      session.controller.signal.throwIfAborted();
+    }
+    const { startHandCamera } = await import('./hand-camera.js?v=6').catch(error => {
       throw Object.assign(error, { cameraStage: 'model' });
     });
     session.controller.signal.throwIfAborted();
     await startHandCamera({
       signal: session.controller.signal,
       preview: cameraCanvas,
-      previewDot: () => mobile.matches,
+      capturedStream: stream,
       onGesture: gesture => { if (cameraSession === session && session.active) handleGesture(gesture); },
       onFailure,
     });

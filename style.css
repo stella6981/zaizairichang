@@ -117,28 +117,28 @@ button { padding: 8px 18px; border: 1px solid #ab5e71; border-radius: 8px; backg
     gap: 8px;
   }
   #camera-preview {
-    top: 5%;
-    right: 4%;
-    width: min(27%, 150px);
-    z-index: 2;
+    top: 9%;
+    right: 4.5%;
+    width: min(22%, 150px);
+    justify-items: center;
+    gap: 5px;
   }
   #camera-preview-toggle {
-    grid-area: 1 / 1;
-    align-self: start;
-    margin: 4px;
-    padding: 3px 6px;
-    font-size: clamp(8px, 2.4vw, 11px);
-    background: #fbdbe4ed;
+    margin: 0;
+    padding: 4px 7px;
+    min-height: 26px;
+    font-size: clamp(9px, 2.4vw, 11px);
+    white-space: nowrap;
   }
   #camera-preview-canvas {
-    grid-area: 1 / 1;
     aspect-ratio: 16 / 9;
     max-height: none;
-    /* 视频与定位点已画在同一画布，等比裁切时会同步移动。 */
-    object-fit: cover;
+    /* 完整画面和骨骼共用原始画布，留白只用于保持比例。 */
+    object-fit: contain;
     object-position: center;
     border: 2px solid #e8afbc;
     border-radius: 9px;
+    background: #fbe6ee;
   }
   #mobile-ticker {
     width: 80%;
