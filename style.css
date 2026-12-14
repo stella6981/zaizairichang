@@ -105,7 +105,12 @@ button { padding: 8px 18px; border: 1px solid #ab5e71; border-radius: 8px; backg
 }
 
 @media (max-width: 600px) and (orientation: portrait) and (pointer: coarse) {
-  #pet-view { position: relative; }
+  #pet-view {
+    position: relative;
+    /* 从居中位置上移，短屏为滚动框、间距和顶部安全区留出空间。 */
+    --hud-space: 46px;
+    transform: translateY(max(-85px, calc(50% - 50vh + var(--hud-space) + env(safe-area-inset-top, 0px))));
+  }
   #room { touch-action: none; }
   #mobile-hud {
     position: absolute;
@@ -216,6 +221,7 @@ button { padding: 8px 18px; border: 1px solid #ab5e71; border-radius: 8px; backg
   #mobile-guide button { padding: 5px 14px; }
 }
 @media (max-width: 600px) and (orientation: portrait) and (pointer: coarse) and (prefers-reduced-motion: reduce) {
+  #pet-view { --hud-space: 90px; }
   .ticker-track { animation: none; }
   .ticker-track span { min-width: 0; white-space: normal; padding: 3px 8px; }
   .ticker-track [aria-hidden] { display: none; }
